@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-AO">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>GameGest - Gestão de Casas de Jogos</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #334155;
+    --border: #334155;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 80px; -webkit-tap-highlight-color: transparent; }
+  .hidden { display: none !important; }
+  
+  /* Lock Screen */
+  #lock-screen {
+    position: fixed; inset: 0; background: var(--bg); z-index: 9999;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .lock-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 28px 24px; width: 100%; max-width: 400px; text-align: center;
+  }
+  .brand-logo { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .device-box {
+    background: var(--bg); border: 1px dashed var(--primary); border-radius: 8px;
+    padding: 14px; margin: 18px 0; display: flex; align-items: center; justify-content: space-between;
+  }
+  .device-code { font-family: monospace; font-size: 20px; font-weight: 700; color: #60a5fa; letter-spacing: 1px; }
+  
+  /* Header */
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 14px 16px; position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .badge-role {
+    font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px;
+    cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .badge-owner { border-color: var(--success); color: var(--success); }
+  .badge-staff { border-color: var(--warning); color: var(--warning); }
+
+  /* Alert Banner */
+  .alert-banner {
+    background: rgba(245, 158, 11, 0.15); border-bottom: 1px solid var(--warning);
+    padding: 10px 16px; font-size: 13px; color: #fcd34d;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+
+  /* Container & Cards */
+  .container { max-width: 800px; margin: 0 auto; padding: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px; margin-bottom: 14px;
+  }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .card-title { font-size: 15px; font-weight: 600; color: var(--text); }
+
+  /* Buttons & Inputs */
+  .btn {
+    border: none; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: opacity 0.15s;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-success { background: var(--success); color: #064e3b; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .btn-block { width: 100%; }
+
+  input, select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+  label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; margin-top: 10px; }
+
+  /* TV Grid */
+  .tv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .tv-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .tv-active { border-color: var(--success); }
+  .tv-finished { border-color: var(--danger); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%, 100% { border-color: var(--danger); } 50% { border-color: transparent; } }
+  .timer-display {
+    font-family: monospace; font-size: 32px; font-weight: 700; text-align: center;
+    padding: 12px 0; background: var(--bg); border-radius: 8px; margin: 10px 0;
+  }
+
+  /* Stats */
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .stat-label { font-size: 12px; color: var(--text-muted); }
+  .stat-value { font-size: 18px; font-weight: 700; margin-top: 4px; }
+
+  /* Bottom Nav */
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+    border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+    padding: 8px 0; z-index: 100;
+  }
+  .nav-item {
+    background: none; border: none; color: var(--text-muted); font-size: 11px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; padding: 4px 12px;
+  }
+  .nav-item.active { color: #60a5fa; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 500;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; max-width: 340px; }
+  .list-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .list-item:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lock-screen">
+  <div class="lock-card">
+    <div class="brand-logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+      <span>GameGest</span>
+    </div>
+    <p style="font-size: 13px; color: var(--text-muted);">Sistema Profissional de Gestão Offline</p>
+    
+    <div class="device-box">
+      <div style="text-align:left;">
+        <div style="font-size:11px; color:var(--text-muted);">CÓDIGO DO APARELHO</div>
+        <div class="device-code" id="display-device-code">ANG-0000</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="copyDeviceCode()">Copiar</button>
+    </div>
+
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+      Envie o código acima ao suporte para receber a sua Chave de Ativação definitiva.
+    </p>
+
+    <input type="text" id="license-input" placeholder="Ex: PRO-1234-KZ" style="text-align:center; font-family:monospace; font-size:16px; text-transform:uppercase; margin-bottom:10px;">
+    <button class="btn btn-primary btn-block" onclick="activateLicense()">Ativar Sistema</button>
+    <p id="license-error" style="color: var(--danger); font-size: 12px; margin-top: 8px;" class="hidden"></p>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="header-title">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+    <span id="store-title">GameGest</span>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <button id="btn-install" class="btn btn-primary btn-sm hidden">Instalar App</button>
+    <button id="role-badge" class="badge-role badge-owner" onclick="toggleRole()">
+      <span id="role-text">Modo Dono</span>
+    </button>
+  </div>
+</header>
+
+<div id="pin-warning" class="alert-banner hidden">
+  <span>Aviso: Está a utilizar o PIN padrão (1234).</span>
+  <button class="btn btn-sm" style="background:#f59e0b; color:#000;" onclick="switchTab('settings')">Alterar PIN</button>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="container">
+  <!-- TAB 1: CONSOLAS -->
+  <div id="tab-tvs">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="font-size:16px;">Postos / Consolas</h2>
+      <button class="btn btn-primary btn-sm" onclick="addTV()">+ Adicionar Posto</button>
+    </div>
+    <div id="tv-list" class="tv-grid"></div>
+  </div>
+
+  <!-- TAB 2: LANÇAMENTOS -->
+  <div id="tab-movs" class="hidden">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Novo Registo Manual</span></div>
+      <label>Tipo de Movimento</label>
+      <select id="mov-type" onchange="updateCategoryOptions()">
+        <option value="Entrada">Entrada (Lanches / Torneios / Outros)</option>
+        <option value="Saida">Saída (Despesas / Gerador / Energia)</option>
+      </select>
+      <label>Categoria</label>
+      <select id="mov-cat"></select>
+      <label>Descrição (Opcional)</label>
+      <input type="text" id="mov-desc" placeholder="Ex: 2 Gasosos, 5L Gasóleo...">
+      <label>Forma de Pagamento</label>
+      <select id="mov-pay">
+        <option value="Cash">Dinheiro (Cash)</option>
+        <option value="Express">Multicaixa Express</option>
+        <option value="TPA">TPA</option>
+      </select>
+      <label>Valor (Kz)</label>
+      <input type="number" id="mov-val" placeholder="0" min="1">
+      <button class="btn btn-primary btn-block" style="margin-top:14px;" onclick="addManualMov()">Guardar Registo</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Últimos Movimentos</span></div>
+      <div id="mov-history"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: CAIXA (OWNER ONLY) -->
+  <div id="tab-cash" class="hidden">
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">Entradas Hoje</div>
+        <div class="stat-value" style="color:var(--success);" id="stat-in">0 Kz</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Saídas Hoje</div>
+        <div class="stat-value" style="color:var(--danger);" id="stat-out">0 Kz</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Saldo Líquido Hoje</div>
+        <div class="stat-value" id="stat-net">0 Kz</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Partidas Hoje</div>
+        <div class="stat-value" id="stat-sessions">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Conferência por Meio de Pagamento (Hoje)</span></div>
+      <div class="list-item"><span>Dinheiro na Gaveta (Cash)</span><strong id="pay-cash">0 Kz</strong></div>
+      <div class="list-item"><span>Multicaixa Express</span><strong id="pay-express">0 Kz</strong></div>
+      <div class="list-item"><span>TPA</span><strong id="pay-tpa">0 Kz</strong></div>
+      <button class="btn btn-success btn-block" style="margin-top:14px;" onclick="shareWhatsApp()">Enviar Relatório no WhatsApp</button>
+    </div>
+  </div>
+
+  <!-- TAB 4: CONFIGURAÇÕES (OWNER ONLY) -->
+  <div id="tab-settings" class="hidden">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Identificação da Loja</span></div>
+      <label>Nome do Estabelecimento</label>
+      <input type="text" id="cfg-name" placeholder="Ex: Arena Play Luanda">
+      <button class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="saveStoreName()">Guardar Nome</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Tarifário por Minuto (Kz / min)</span></div>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">O sistema calcula automaticamente qualquer duração de 1 a 180 minutos.</p>
+      <div id="price-inputs"></div>
+      <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="savePrices()">Guardar Tarifário</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Segurança do Modo Dono (Alterar PIN)</span></div>
+      <label>PIN Atual</label>
+      <input type="password" id="pin-old" maxlength="6" placeholder="****">
+      <label>Novo PIN (4 a 6 números)</label>
+      <input type="password" id="pin-new" maxlength="6" placeholder="****">
+      <label>Confirmar Novo PIN</label>
+      <input type="password" id="pin-confirm" maxlength="6" placeholder="****">
+      <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="changePin()">Atualizar PIN</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Gestão de Dados</span></div>
+      <button class="btn btn-danger btn-block" onclick="clearToday()">Limpar Movimentos de Hoje</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div id="pin-modal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <h3 style="font-size:16px; margin-bottom:6px;">Acesso Restrito ao Dono</h3>
+    <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Introduza o PIN de segurança para desbloquear.</p>
+    <input type="password" id="pin-modal-input" maxlength="6" placeholder="PIN" style="text-align:center; font-size:20px; letter-spacing:4px;">
+    <p id="pin-modal-err" style="color:var(--danger); font-size:12px; margin-top:6px;" class="hidden">PIN incorreto.</p>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-outline btn-block" onclick="closePinModal()">Cancelar</button>
+      <button class="btn btn-primary btn-block" onclick="verifyPin()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- NAVIGATION -->
+<nav>
+  <button class="nav-item active" id="nav-tvs" onclick="switchTab('tvs')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+    <span>Consolas</span>
+  </button>
+  <button class="nav-item" id="nav-movs" onclick="switchTab('movs')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>Lançar</span>
+  </button>
+  <button class="nav-item" id="nav-cash" onclick="switchTab('cash')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    <span>Caixa</span>
+  </button>
+  <button class="nav-item" id="nav-settings" onclick="switchTab('settings')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>Ajustes</span>
+  </button>
+</nav>
+
+<script>
+// STATE & STORAGE
+const STORAGE_KEY = 'gamegest_data_v1';
+let state = {
+  licensed: false,
+  deviceCode: '',
+  storeName: 'GameGest',
+  pin: '1234',
+  isOwner: true,
+  prices: { PS2: 10, PS3: 15, PS4: 25, PS5: 40 }, // Kz per minute
+  tvs: [
+    { id: 1, name: 'Posto 01', console: 'PS3', mins: 30, pay: 'Cash', running: false, endTime: null, remaining: 1800, finished: false },
+    { id: 2, name: 'Posto 02', console: 'PS4', mins: 30, pay: 'Cash', running: false, endTime: null, remaining: 1800, finished: false }
+  ],
+  movements: []
+};
+
+function loadState() {
+  const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('gestaogamer_data_v4');
+  if (saved) {
+    try { state = { ...state, ...JSON.parse(saved) }; } catch(e) {}
+  }
+  if (!state.deviceCode) {
+    const rand = Math.floor(1000 + Math.random() * 9000);
+    state.deviceCode = 'ANG-' + rand;
+    saveState();
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// LICENSING LOGIC
+function computeKey(code) {
+  const digits = code.replace(/\D/g, '');
+  if (digits.length !== 4) return null;
+  const num = parseInt(digits, 10);
+  const res = ((num * 7919) + 104729) % 9000 + 1000;
+  return 'PRO-' + res + '-KZ';
+}
+
+function checkLicense() {
+  document.getElementById('display-device-code').textContent = state.deviceCode;
+  if (state.licensed) {
+    document.getElementById('lock-screen').classList.add('hidden');
+  }
+}
+
+function copyDeviceCode() {
+  const txt = state.deviceCode;
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(()=>{});
+  alert('Código copiado: ' + txt);
+}
+
+function activateLicense() {
+  const input = document.getElementById('license-input').value.trim().toUpperCase().replace(/\s+/g, '');
+  const expected = computeKey(state.deviceCode);
+  const errEl = document.getElementById('license-error');
+  if (input === expected) {
+    state.licensed = true;
+    saveState();
+    document.getElementById('lock-screen').classList.add('hidden');
+  } else {
+    errEl.textContent = 'Chave inválida para o código ' + state.deviceCode + '.';
+    errEl.classList.remove('hidden');
+  }
+}
+
+// SOUND ALERT
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.4);
+  } catch(e) {}
+}
+
+// RENDER TVS
+function buildMinuteOptions(selected) {
+  let html = '';
+  for (let m = 1; m <= 180; m++) {
+    html += `<option value="${m}" ${m === selected ? 'selected' : ''}>${m} min</option>`;
+  }
+  return html;
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function renderTVs() {
+  const container = document.getElementById('tv-list');
+  container.innerHTML = '';
+  state.tvs.forEach((tv, idx) => {
+    const totalVal = (state.prices[tv.console] || 10) * tv.mins;
+    const statusClass = tv.finished ? 'tv-finished' : (tv.running ? 'tv-active' : '');
+    const card = document.createElement('div');
+    card.className = 'tv-card ' + statusClass;
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>${tv.name}</strong>
+        <span style="font-size:13px; color:#60a5fa; font-weight:700;">${totalVal.toLocaleString('pt-AO')} Kz</span>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:10px;">
+        <select ${tv.running ? 'disabled' : ''} onchange="updateTV(${idx}, 'console', this.value)">
+          ${['PS2','PS3','PS4','PS5'].map(c => `<option value="${c}" ${tv.console===c?'selected':''}>${c}</option>`).join('')}
+        </select>
+        <select ${tv.running ? 'disabled' : ''} onchange="updateTV(${idx}, 'mins', parseInt(this.value))">
+          ${buildMinuteOptions(tv.mins)}
+        </select>
+        <select ${tv.running ? 'disabled' : ''} onchange="updateTV(${idx}, 'pay', this.value)">
+          ${['Cash','Express','TPA'].map(p => `<option value="${p}" ${tv.pay===p?'selected':''}>${p}</option>`).join('')}
+        </select>
+      </div>
+      <div class="timer-display" id="timer-${tv.id}">${formatTime(tv.remaining)}</div>
+      <div style="display:flex; gap:8px;">
+        ${!tv.running && !tv.finished ? `<button class="btn btn-primary btn-block" onclick="startTV(${idx})">Iniciar Sessão</button>` : ''}
+        ${tv.running ? `<button class="btn btn-outline btn-block" onclick="pauseTV(${idx})">Pausar</button>` : ''}
+        ${(tv.running || tv.finished || tv.remaining < tv.mins*60) ? `<button class="btn btn-success btn-block" onclick="finishTV(${idx})">Concluir & Cobrar</button>` : ''}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function updateTV(idx, field, val) {
+  state.tvs[idx][field] = val;
+  if (field === 'mins') state.tvs[idx].remaining = val * 60;
+  saveState();
+  renderTVs();
+}
+
+function addTV() {
+  const num = state.tvs.length + 1;
+  state.tvs.push({
+    id: Date.now(), name: 'Posto ' + String(num).padStart(2, '0'),
+    console: 'PS3', mins: 30, pay: 'Cash', running: false, endTime: null, remaining: 1800, finished: false
+  });
+  saveState();
+  renderTVs();
+}
+
+function startTV(idx) {
+  const tv = state.tvs[idx];
+  tv.running = true;
+  tv.finished = false;
+  tv.endTime = Date.now() + (tv.remaining * 1000);
+  saveState();
+  renderTVs();
+}
+
+function pauseTV(idx) {
+  const tv = state.tvs[idx];
+  tv.running = false;
+  tv.endTime = null;
+  saveState();
+  renderTVs();
+}
+
+function finishTV(idx) {
+  const tv = state.tvs[idx];
+  const val = (state.prices[tv.console] || 10) * tv.mins;
+  state.movements.unshift({
+    id: Date.now(),
+    date: new Date().toISOString().slice(0,10),
+    time: new Date().toTimeString().slice(0,5),
+    type: 'Entrada',
+    cat: 'Sessão ' + tv.console,
+    desc: `${tv.name} (${tv.mins} min)`,
+    pay: tv.pay,
+    val: val
+  });
+  tv.running = false;
+  tv.finished = false;
+  tv.endTime = null;
+  tv.remaining = tv.mins * 60;
+  saveState();
+  renderTVs();
+  updateDashboard();
+}
+
+setInterval(() => {
+  let changed = false;
+  state.tvs.forEach(tv => {
+    if (tv.running && tv.endTime) {
+      const left = Math.max(0, Math.round((tv.endTime - Date.now()) / 1000));
+      tv.remaining = left;
+      const el = document.getElementById('timer-' + tv.id);
+      if (el) el.textContent = formatTime(left);
+      if (left === 0 && !tv.finished) {
+        tv.running = false;
+        tv.finished = true;
+        playBeep();
+        changed = true;
+      }
+    }
+  });
+  if (changed) { saveState(); renderTVs(); }
+}, 1000);
+
+// MANUAL MOVEMENTS
+function updateCategoryOptions() {
+  const type = document.getElementById('mov-type').value;
+  const cat = document.getElementById('mov-cat');
+  const opts = type === 'Entrada'
+    ? ['Lanches e Bebidas', 'Torneio / Campeonato', 'Outros Ganhos']
+    : ['Combustível (Gerador)', 'Energia (ENDE)', 'Manutenção Comandos', 'Internet / TV', 'Pagamento Funcionário', 'Outras Despesas'];
+  cat.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+}
+
+function addManualMov() {
+  const val = parseFloat(document.getElementById('mov-val').value);
+  if (!val || val <= 0) return alert('Introduza um valor válido.');
+  state.movements.unshift({
+    id: Date.now(),
+    date: new Date().toISOString().slice(0,10),
+    time: new Date().toTimeString().slice(0,5),
+    type: document.getElementById('mov-type').value,
+    cat: document.getElementById('mov-cat').value,
+    desc: document.getElementById('mov-desc').value.trim(),
+    pay: document.getElementById('mov-pay').value,
+    val: val
+  });
+  document.getElementById('mov-val').value = '';
+  document.getElementById('mov-desc').value = '';
+  saveState();
+  updateDashboard();
+  alert('Registo guardado com sucesso.');
+}
+
+// DASHBOARD & CASH
+function updateDashboard() {
+  const today = new Date().toISOString().slice(0,10);
+  const todayMovs = state.movements.filter(m => m.date === today);
+  let inVal = 0, outVal = 0, cash = 0, express = 0, tpa = 0, sessions = 0;
+
+  todayMovs.forEach(m => {
+    if (m.type === 'Entrada') {
+      inVal += m.val;
+      if (m.cat.startsWith('Sessão')) sessions++;
+      if (m.pay === 'Cash') cash += m.val;
+      if (m.pay === 'Express') express += m.val;
+      if (m.pay === 'TPA') tpa += m.val;
+    } else {
+      outVal += m.val;
+      if (m.pay === 'Cash') cash -= m.val;
+      if (m.pay === 'Express') express -= m.val;
+      if (m.pay === 'TPA') tpa -= m.val;
+    }
+  });
+
+  document.getElementById('stat-in').textContent = inVal.toLocaleString('pt-AO') + ' Kz';
+  document.getElementById('stat-out').textContent = outVal.toLocaleString('pt-AO') + ' Kz';
+  document.getElementById('stat-net').textContent = (inVal - outVal).toLocaleString('pt-AO') + ' Kz';
+  document.getElementById('stat-sessions').textContent = sessions;
+  document.getElementById('pay-cash').textContent = cash.toLocaleString('pt-AO') + ' Kz';
+  document.getElementById('pay-express').textContent = express.toLocaleString('pt-AO') + ' Kz';
+  document.getElementById('pay-tpa').textContent = tpa.toLocaleString('pt-AO') + ' Kz';
+
+  const hist = document.getElementById('mov-history');
+  hist.innerHTML = todayMovs.slice(0, 20).map(m => `
+    <div class="list-item">
+      <div>
+        <strong>${m.cat}</strong> ${m.desc ? '- ' + m.desc : ''}
+        <div style="font-size:11px; color:var(--text-muted);">${m.time} • ${m.pay}</div>
+      </div>
+      <strong style="color:${m.type==='Entrada'?'var(--success)':'var(--danger)'};">
+        ${m.type==='Entrada'?'+':'-'}${m.val.toLocaleString('pt-AO')} Kz
+      </strong>
+    </div>
+  `).join('') || '<p style="font-size:13px; color:var(--text-muted);">Sem movimentos registados hoje.</p>';
+}
+
+function shareWhatsApp() {
+  const today = new Date().toLocaleDateString('pt-AO');
+  const txt = `*FECHO DE CAIXA - ${state.storeName.toUpperCase()}*\nData: ${today}\n\n` +
+    `Entradas: ${document.getElementById('stat-in').textContent}\n` +
+    `Saídas: ${document.getElementById('stat-out').textContent}\n` +
+    `*Saldo Líquido: ${document.getElementById('stat-net').textContent}*\n\n` +
+    `Cash Gaveta: ${document.getElementById('pay-cash').textContent}\n` +
+    `Multicaixa Express: ${document.getElementById('pay-express').textContent}\n` +
+    `TPA: ${document.getElementById('pay-tpa').textContent}`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+}
+
+// ROLE & PIN SECURITY
+let pendingTab = null;
+
+function updateRoleUI() {
+  const badge = document.getElementById('role-badge');
+  const text = document.getElementById('role-text');
+  const warn = document.getElementById('pin-warning');
+  document.getElementById('store-title').textContent = state.storeName;
+  document.getElementById('cfg-name').value = state.storeName;
+
+  if (state.isOwner) {
+    badge.className = 'badge-role badge-owner';
+    text.textContent = 'Modo Dono';
+    if (state.pin === '1234') warn.classList.remove('hidden');
+    else warn.classList.add('hidden');
+  } else {
+    badge.className = 'badge-role badge-staff';
+    text.textContent = 'Modo Funcionário';
+    warn.classList.add('hidden');
+  }
+}
+
+function toggleRole() {
+  if (state.isOwner) {
+    state.isOwner = false;
+    saveState();
+    updateRoleUI();
+    switchTab('tvs');
+  } else {
+    pendingTab = null;
+    openPinModal();
+  }
+}
+
+function openPinModal() {
+  document.getElementById('pin-modal-input').value = '';
+  document.getElementById('pin-modal-err').classList.add('hidden');
+  document.getElementById('pin-modal').classList.remove('hidden');
+}
+
+function closePinModal() {
+  document.getElementById('pin-modal').classList.add('hidden');
+}
+
+function verifyPin() {
+  const val = document.getElementById('pin-modal-input').value;
+  if (val === state.pin) {
+    state.isOwner = true;
+    saveState();
+    updateRoleUI();
+    closePinModal();
+    if (pendingTab) switchTab(pendingTab);
+  } else {
+    document.getElementById('pin-modal-err').classList.remove('hidden');
+  }
+}
+
+function changePin() {
+  const oldP = document.getElementById('pin-old').value;
+  const newP = document.getElementById('pin-new').value;
+  const confP = document.getElementById('pin-confirm').value;
+  if (oldP !== state.pin) return alert('O PIN atual está incorreto.');
+  if (!/^\d{4,6}$/.test(newP)) return alert('O novo PIN deve ter entre 4 e 6 números.');
+  if (newP !== confP) return alert('A confirmação do novo PIN não coincide.');
+  state.pin = newP;
+  saveState();
+  updateRoleUI();
+  document.getElementById('pin-old').value = '';
+  document.getElementById('pin-new').value = '';
+  document.getElementById('pin-confirm').value = '';
+  alert('PIN alterado com sucesso.');
+}
+
+// NAVIGATION & SETTINGS
+function switchTab(tab) {
+  if ((tab === 'cash' || tab === 'settings') && !state.isOwner) {
+    pendingTab = tab;
+    openPinModal();
+    return;
+  }
+  ['tvs', 'movs', 'cash', 'settings'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+    document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+  });
+  if (tab === 'cash' || tab === 'movs') updateDashboard();
+}
+
+function renderPriceInputs() {
+  const div = document.getElementById('price-inputs');
+  div.innerHTML = ['PS2','PS3','PS4','PS5'].map(c => `
+    <label>${c} (Kz por minuto) — Ex: 30 min = ${(state.prices[c]*30).toLocaleString('pt-AO')} Kz</label>
+    <input type="number" id="price-${c}" value="${state.prices[c]}" min="1">
+  `).join('');
+}
+
+function savePrices() {
+  ['PS2','PS3','PS4','PS5'].forEach(c => {
+    const v = parseFloat(document.getElementById('price-' + c).value);
+    if (v > 0) state.prices[c] = v;
+  });
+  saveState();
+  renderPriceInputs();
+  renderTVs();
+  alert('Tarifário atualizado.');
+}
+
+function saveStoreName() {
+  const n = document.getElementById('cfg-name').value.trim();
+  if (n) {
+    state.storeName = n;
+    saveState();
+    updateRoleUI();
+    alert('Nome atualizado.');
+  }
+}
+
+function clearToday() {
+  if (confirm('Deseja apagar todos os registos financeiros de hoje?')) {
+    const today = new Date().toISOString().slice(0,10);
+    state.movements = state.movements.filter(m => m.date !== today);
+    saveState();
+    updateDashboard();
+    alert('Registos de hoje removidos.');
+  }
+}
+
+// PWA INSTALL & SW
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById('btn-install');
+  btn.classList.remove('hidden');
+  btn.onclick = () => {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { btn.classList.add('hidden'); deferredPrompt = null; });
+  };
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// INIT
+loadState();
+checkLicense();
+updateRoleUI();
+updateCategoryOptions();
+renderPriceInputs();
+renderTVs();
+updateDashboard();
+</script>
+</body>
+</html>
