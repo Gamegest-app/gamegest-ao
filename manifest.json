@@ -1,15 +1,16 @@
 {
-  "name": "GameGest - Gestão de Casas de Jogos",
+  "name": "GameGest — Gestão de Casas de Jogos",
   "short_name": "GameGest",
-  "start_url": "index.html",
+  "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0f172a",
+  "background_color": "#0b1120",
   "theme_color": "#0f172a",
   "icons": [
     {
       "src": "icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
