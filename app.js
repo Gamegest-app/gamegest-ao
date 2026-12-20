@@ -7,8 +7,8 @@ let state = {
   isOwner: true,
   rates: { PS2: 10, PS3: 15, PS4: 25, PS5: 40 },
   stations: [
-    { id: 1, name: 'Posto 01', console: 'PS4', minutes: 30, pay: 'Cash', running: false, endTime: null, remainingSec: 1800 },
-    { id: 2, name: 'Posto 02', console: 'PS3', minutes: 30, pay: 'Cash', running: false, endTime: null, remainingSec: 1800 }
+    { id: 1, name: 'Posto 01', gameName: '', console: 'PS4', minutes: 30, pay: 'Cash', running: false, endTime: null, remainingSec: 1800 },
+    { id: 2, name: 'Posto 02', gameName: '', console: 'PS3', minutes: 30, pay: 'Cash', running: false, endTime: null, remainingSec: 1800 }
   ],
   movements: [],
   notifications: []
@@ -343,6 +343,10 @@ function renderStations() {
           <span>${st.name}</span>
           ${state.stations.length > 1 && !st.running ? `<button class="btn btn-danger btn-sm" onclick="removeStation(${st.id})">Remover</button>` : `<span style="font-size:11px; color:${st.running ? '#38bdf8' : 'var(--text-muted)'};">${st.running ? 'Em Sessão' : finished ? 'Tempo Esgotado' : 'Disponível'}</span>`}
         </div>
+        <div style="margin:10px 0 8px;">
+          <label style="display:block;font-size:11px;color:var(--text-muted);margin-bottom:5px;">Jogo a cronometrar neste posto</label>
+          <input class="input" type="text" maxlength="60" placeholder="Ex.: FIFA 26, GTA V, Mortal Kombat..." value="${String(st.gameName || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}" ${st.running ? 'disabled' : ''} onchange="updateStation(${st.id}, 'gameName', this.value.trim())">
+        </div>
         <div data-station-timer="${st.id}" style="font-size: 32px; font-weight: 800; text-align: center; margin: 12px 0; font-variant-numeric: tabular-nums; color: ${finished ? 'var(--warning)' : '#fff'};">${timeStr}</div>
         <div style="text-align: center; font-size: 13px; color: var(--success); font-weight: 600; margin-bottom: 14px;">Valor da Sessão: ${total.toLocaleString('pt-AO')} Kz</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px;">
@@ -368,7 +372,7 @@ function renderStations() {
 
 function addStation() {
   const nextNum = state.stations.length + 1;
-  state.stations.push({ id: Date.now(), name: `Posto ${String(nextNum).padStart(2, '0')}`, console: 'PS4', minutes: 30, pay: 'Cash', running: false, endTime: null, remainingSec: 1800 });
+  state.stations.push({ id: Date.now(), name: `Posto ${String(nextNum).padStart(2, '0')}`, gameName: '', console: 'PS4', minutes: 30, pay: 'Cash', running: false, endTime: null, remainingSec: 1800 });
   persistState();
   renderStations();
 }
@@ -407,7 +411,7 @@ function finishStation(id, manual) {
     date: new Date().toISOString(),
     type: 'entrada',
     cat: `Sessão ${st.console}`,
-    desc: `${st.name} (${st.minutes} min)`,
+    desc: `${st.name}${st.gameName ? ' — ' + st.gameName : ''} (${st.minutes} min)`,
     pay: st.pay,
     val: value,
     console: st.console
@@ -452,7 +456,13 @@ function updateCategoryOptions() {
   const type = document.getElementById('mov-type').value;
   const cats = type === 'entrada'
     ? ['Lanches e Bebidas', 'Torneio / Campeonato', 'Outros Ganhos']
-    : ['Combustível (Gerador)', 'Energia (ENDE)', 'Manutenção de Comandos', 'Aluguer / Internet', 'Retirada / Salário'];
+    : [
+        'Gasóleo / Combustível', 'Energia (ENDE)', 'Água', 'Internet', 'Lanche / Alimentação',
+        'Salários / Pagamentos', 'Manutenção de Consolas', 'Reparação de Comandos',
+        'Compra de Jogos / Acessórios', 'Limpeza e Higiene', 'Aluguer', 'Transporte',
+        'Impostos / Taxas', 'Material de Escritório', 'Segurança', 'Retirada do Proprietário',
+        'Outras Despesas'
+      ];
   document.getElementById('mov-cat').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
 }
 
@@ -664,13 +674,32 @@ function renderAll() {
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredPrompt = e;
-  document.getElementById('install-pwa-btn').style.display = 'inline-flex';
+  const btn = document.getElementById('install-pwa-btn');
+  if (btn) btn.textContent = '↓ Instalar App';
 });
 
-function installPWA() {
+window.addEventListener('appinstalled', () => {
+  deferredPrompt = null;
+  const btn = document.getElementById('install-pwa-btn');
+  if (btn) { btn.textContent = 'App instalado'; btn.disabled = true; }
+});
+
+async function installPWA() {
   if (deferredPrompt) {
     deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (e) {}
     deferredPrompt = null;
+    return;
+  }
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  const isMacSafari = /Safari/.test(ua) && !/Chrome|CriOS|Edg/.test(ua);
+  if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+    alert('O GameGest já está instalado neste dispositivo.');
+  } else if (isIOS || isMacSafari) {
+    alert('Para instalar o GameGest: no Safari, abra o menu Partilhar e escolha “Adicionar ao Ecrã Principal”.');
+  } else {
+    alert('Para instalar o GameGest: abra esta página no Google Chrome ou Microsoft Edge, confirme que está em HTTPS e use o menu do navegador → “Instalar GameGest” ou “Instalar aplicação”. Se a opção não aparecer, actualize a página e verifique se o navegador permite a instalação de aplicações.');
   }
 }
 
@@ -692,7 +721,7 @@ function installPWA() {
   if (!Array.isArray(state.stations)) state.stations = [];
   state.stations = state.stations.map((st, index) => {
     const minutes = Math.min(180, Math.max(1, Number(st.minutes) || 30));
-    return { ...st, id: st.id ?? (index + 1), name: st.name || `Posto ${String(index + 1).padStart(2, '0')}`, console: ['PS2','PS3','PS4','PS5'].includes(st.console) ? st.console : 'PS4', minutes, pay: ['Cash','Express','TPA'].includes(st.pay) ? st.pay : 'Cash', running: Boolean(st.running), endTime: Number(st.endTime) || null, remainingSec: Math.max(0, Number(st.remainingSec ?? minutes * 60) || 0) };
+    return { ...st, id: st.id ?? (index + 1), name: st.name || `Posto ${String(index + 1).padStart(2, '0')}`, gameName: String(st.gameName || ''), console: ['PS2','PS3','PS4','PS5'].includes(st.console) ? st.console : 'PS4', minutes, pay: ['Cash','Express','TPA'].includes(st.pay) ? st.pay : 'Cash', running: Boolean(st.running), endTime: Number(st.endTime) || null, remainingSec: Math.max(0, Number(st.remainingSec ?? minutes * 60) || 0) };
   });
   if (!Array.isArray(state.movements)) state.movements = [];
   if (!Array.isArray(state.notifications)) state.notifications = [];

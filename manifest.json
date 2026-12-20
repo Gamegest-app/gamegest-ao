@@ -1,5 +1,5 @@
 {
-  "name": "GameGest 9.1 V5 | Sistema de Gestão",
+  "name": "GameGest 9.2 | Sistema de Gestão",
   "short_name": "GameGest",
   "start_url": "./index.html",
   "display": "standalone",
@@ -7,9 +7,16 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
     }
   ],
   "scope": "./",

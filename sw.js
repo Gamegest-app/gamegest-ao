@@ -1,5 +1,5 @@
-const CACHE_NAME = 'gamegest-v9.1-v5-cache';
-const APP_SHELL = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg', './license-public-key.json'];
+const CACHE_NAME = 'gamegest-v9.2-v5-cache';
+const APP_SHELL = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './license-public-key.json'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
